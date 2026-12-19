@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>扎金花 · 多人实牌筹码房 &amp; 胜率模拟器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-nav">
+      <div class="brand">
+        <span class="brand-logo">♠️</span>
+        <div>
+          <h1>扎金花 · 实牌筹码房</h1>
+          <p class="brand-sub">4~6人自带真牌联机记筹码 · 人机练习 · 胜率模拟</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" data-tab="room" role="tab">🏠 多人实牌房</button>
+        <button class="tab-btn" data-tab="game" role="tab">🃏 人机练习</button>
+        <button class="tab-btn" data-tab="simulator" role="tab">📊 胜率模拟器</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn btn-sm btn-ghost" id="btn-toggle-sound">🔊 音效开</button>
+        <button class="btn btn-sm btn-ghost" id="btn-open-rules">📖 规则说明</button>
+      </div>
+    </header>
+
+    <!-- ===================== VIEW 0: MULTIPLAYER REAL-CARDS CHIP ROOM ===================== -->
+    <main id="view-room" class="view-section">
+      <div id="room-toast" class="room-toast"></div>
+
+      <!-- Lobby: Create or Join -->
+      <section id="room-lobby-screen">
+        <div id="room-offline-warn" class="offline-banner hidden">
+          ⚠️ 检测到当前以本地文件（file://）方式打开。多人实牌房需要通过服务器访问：请在项目目录运行 <code>node server.js</code> 或部署到公网后打开网址（单机「人机练习」与「胜率模拟器」仍可直接使用）。
+        </div>
+
+        <div id="room-resume-bar" class="resume-bar hidden"></div>
+
+        <div class="room-lobby-grid">
+          <!-- Create Room -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>🏠 创建多人实牌房</h2>
+                <p class="panel-sub">线下自己带真扑克牌，每人手机同步记筹码、闷/看牌、下注与结算</p>
+              </div>
+            </div>
+            <form id="rm-create-form" class="panel-body room-form">
+              <div class="form-field">
+                <label for="rm-create-name">你的昵称</label>
+                <input type="text" id="rm-create-name" maxlength="12" placeholder="例如：老王 / 小明" required />
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="rm-create-max">房间人数上限</label>
+                  <select id="rm-create-max">
+                    <option value="4">4 人局</option>
+                    <option value="5">5 人局</option>
+                    <option value="6" selected>6 人局（推荐）</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="rm-create-chips">每人初始筹码</label>
+                  <select id="rm-create-chips">
+                    <option value="500">500 筹码</option>
+                    <option value="1000" selected>1,000 筹码</option>
+                    <option value="2000">2,000 筹码</option>
+                    <option value="5000">5,000 筹码</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label for="rm-create-ante">每局底注</label>
+                  <select id="rm-create-ante">
+                    <option value="5">底注 5（档位 5/10/25/50）</option>
+                    <option value="10" selected>底注 10（档位 10/20/50/100）</option>
+                    <option value="20">底注 20（档位 20/40/100/200）</option>
+                    <option value="50">底注 50（档位 50/100/250/500）</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="rm-create-rounds">封顶轮数</label>
+                  <select id="rm-create-rounds">
+                    <option value="8">8 轮封顶</option>
+                    <option value="10" selected>10 轮封顶</option>
+                    <option value="15">15 轮封顶</option>
+                    <option value="20">20 轮封顶</option>
+                  </select>
+                </div>
+              </div>
+
+              <label class="switch-label">
+                <input type="checkbox" id="rm-create-r1cmp" />
+                <span>允许第 1 轮直接发起比牌（默认第 2 轮起）</span>
+              </label>
+
+              <button type="submit" class="btn btn-gold btn-lg full-width">🏠 创建房间并生成邀请链接</button>
+            </form>
+          </div>
+
+          <!-- Join Room -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2>🚀 加入朋友的房间</h2>
+                <p class="panel-sub">输入朋友分享的 4 位房间号，或直接点邀请链接自动填入</p>
+              </div>
+            </div>
+            <form id="rm-join-form" class="panel-body room-form">
+              <div class="form-field">
+                <label for="rm-join-code">4 位房间号</label>
+                <input type="text" id="rm-join-code" class="code-input" maxlength="8" placeholder="例如：8K4P" required />
+              </div>
+              <div class="form-field">
+                <label for="rm-join-name">你的昵称</label>
+                <input type="text" id="rm-join-name" maxlength="12" placeholder="输入桌上大家认识的名字" required />
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg full-width">🚀 立即加入牌桌</button>
+
+              <div class="room-how-box">
+                <h4>💡 线下自带真牌怎么玩？</h4>
+                <ol>
+                  <li>房主建房后把链接发到微信群，4~6 人手机点开即入座。</li>
+                  <li>房主可用 <code>← / →</code> 调整座位顺序，和现实围坐顺时针保持一致。</li>
+                  <li>线下正常洗牌发真牌，手机上点击「我看牌了 / 闷跟 / 加注 / 比牌 / 弃牌」，底池自动核算。</li>
+                  <li>发起比牌或到封顶轮数时，线下亮真牌比大小，手机一点即把底池划给赢家；散场一键导出净盈亏账单！</li>
+                </ol>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Multiplayer Room -->
+      <section id="room-active-screen" class="hidden">
+        <!-- Room Top Header -->
+        <div class="rm-top-bar">
+          <div class="rm-code-block">
+            <span class="rm-code-label">房间号</span>
+            <strong id="rm-code" class="rm-code-val">----</strong>
+            <span id="rm-seat-count" class="meta-chip">1/6 人</span>
+            <span id="rm-hand-no" class="meta-chip">等待开局</span>
+            <span id="room-conn-status" class="conn-badge online">实时同步中</span>
+          </div>
+
+          <div class="rm-top-actions">
+            <button class="btn btn-sm btn-gold" id="btn-copy-invite">📋 复制微信邀请</button>
+            <button class="btn btn-sm btn-ghost" id="btn-copy-link-only">🔗 复制链接</button>
+            <button class="btn btn-sm btn-ghost hidden" id="btn-rm-settings">⚙️ 规则</button>
+            <button class="btn btn-sm btn-info" id="btn-rm-ledger">📊 散场账单</button>
+            <button class="btn btn-sm btn-danger-outline" id="btn-rm-leave">🚪 离开</button>
+          </div>
+        </div>
+
+        <!-- Quick Invite Link Bar -->
+        <div class="rm-invite-strip">
+          <span>邀请链接：</span>
+          <input type="text" id="rm-invite-url" readonly />
+        </div>
+        <div id="rm-invite-hint" class="rm-invite-hint hidden"></div>
+
+        <!-- Host Settings Drawer -->
+        <div id="rm-settings-panel" class="rm-settings-panel hidden"></div>
+
+        <!-- Room Main Layout -->
+        <div class="rm-layout">
+          <div class="rm-main">
+            <!-- Pot & Turn HUD -->
+            <div class="rm-felt-hud">
+              <div class="rm-hud-top">
+                <div class="pot-badge compact">
+                  <span class="pot-label">当前底池 POT</span>
+                  <div class="pot-num">🪙 <span id="rm-pot-val">0</span></div>
+                </div>
+                <div class="rm-hud-meta">
+                  <span id="rm-round-chip" class="meta-chip">等待房主开局</span>
+                  <span id="rm-stake-chip" class="meta-chip">单注 10（看牌 20）</span>
+                </div>
+              </div>
+              <div id="rm-turn-banner" class="rm-turn-banner neutral"></div>
+
+              <!-- 2..6 Player Seats Grid -->
+              <div id="rm-seats-grid" class="rm-seats-grid"></div>
+            </div>
+
+            <!-- Action Deck -->
+            <div id="rm-action-deck" class="rm-action-deck"></div>
+          </div>
+
+          <!-- Room Live Log -->
+          <aside class="panel-card log-card">
+            <div class="panel-header">
+              <h3>📜 实时牌局流水</h3>
+            </div>
+            <div class="panel-body log-scroll rm-log-scroll">
+              <ul id="rm-log-list" class="log-list"></ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================== VIEW 1: TABLE GAME ===================== -->
+    <main id="view-game" class="view-section hidden">
+      <!-- Top Session Strip -->
+      <section class="stats-strip">
+        <div class="stat-pill"><span>已玩局数</span><strong id="stat-hands" class="stat-val">0</strong></div>
+        <div class="stat-pill"><span>胜率</span><strong id="stat-winrate" class="stat-val">—</strong></div>
+        <div class="stat-pill"><span>净盈亏</span><strong id="stat-profit" class="stat-val">+0</strong></div>
+        <div class="strip-spacer"></div>
+        <label class="switch-label" title="看牌后实时模拟当前手牌对抗剩余对手的胜率">
+          <input type="checkbox" id="toggle-live-helper" checked />
+          <span>实时胜率助手</span>
+        </label>
+        <button class="btn btn-sm btn-ghost" id="btn-reset-game">↺ 重置牌桌</button>
+      </section>
+
+      <div class="game-layout">
+        <!-- Left / Center Casino Table -->
+        <section class="table-stage">
+          <div class="felt-table">
+            <!-- Top AI Seat -->
+            <div class="table-row-top">
+              <div id="seat-top" class="seat"></div>
+            </div>
+
+            <!-- Middle Row: Left AI + Center Pot + Right AI -->
+            <div class="table-row-mid">
+              <div id="seat-left" class="seat"></div>
+
+              <div class="table-center-hub">
+                <div class="pot-badge">
+                  <span class="pot-label">底池 POT</span>
+                  <div class="pot-num">🪙 <span id="pot-amount">0</span></div>
+                </div>
+                <div class="table-meta-chips">
+                  <span id="round-indicator" class="meta-chip">等待开局</span>
+                  <span id="stake-indicator" class="meta-chip">单注 10（看牌 20）</span>
+                </div>
+                <div id="compare-banner" class="compare-banner"></div>
+              </div>
+
+              <div id="seat-right" class="seat"></div>
+            </div>
+
+            <!-- Bottom Human Seat -->
+            <div class="table-row-bottom">
+              <div id="seat-human" class="seat seat-bottom"></div>
+            </div>
+          </div>
+
+          <!-- Action Controls Bar -->
+          <div id="action-bar" class="action-bar"></div>
+        </section>
+
+        <!-- Right Sidebar: Live Win-Rate Helper + Action Log -->
+        <aside class="game-sidebar">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>🎯 实时胜率助手</h3>
+              <span class="rule-pill">经典规则</span>
+            </div>
+            <div id="live-helper-body" class="panel-body"></div>
+          </div>
+
+          <div class="panel-card log-card">
+            <div class="panel-header">
+              <h3>📜 牌局记录</h3>
+            </div>
+            <div class="panel-body log-scroll">
+              <ul id="game-log-list" class="log-list"></ul>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- ===================== VIEW 2: WIN-RATE SIMULATOR ===================== -->
+    <main id="view-simulator" class="view-section hidden">
+      <!-- Part A: Hand Equity Calculator -->
+      <section class="panel-card sim-card">
+        <div class="panel-header">
+          <div>
+            <h2>🧮 手牌胜率计算器（蒙特卡洛模拟）</h2>
+            <p class="panel-sub">任选 3 张牌，模拟对抗 1~8 家随机对手的胜率、平局率、235反杀事件与失利来源</p>
+          </div>
+        </div>
+
+        <div class="sim-grid">
+          <!-- Left: Card Picker & Presets -->
+          <div class="sim-left">
+            <div class="selected-hand-bar">
+              <div id="sim-selected-cards" class="selected-cards-row"></div>
+              <div id="sim-hand-badge" class="sim-badge-row"></div>
+            </div>
+
+            <div class="preset-bar">
+              <button class="btn btn-xs btn-gold" data-preset="random">🎲 随机发牌</button>
+              <button class="btn btn-xs btn-ghost" data-preset="leopardA">AAA 豹子</button>
+              <button class="btn btn-xs btn-ghost" data-preset="sfAKQ">♠AKQ 顺金</button>
+              <button class="btn btn-xs btn-ghost" data-preset="sfA23">♥A23 顺金</button>
+              <button class="btn btn-xs btn-ghost" data-preset="special235">⚡ 异花 235</button>
+              <button class="btn btn-xs btn-ghost" data-preset="flush">♥ 金花</button>
+              <button class="btn btn-xs btn-ghost" data-preset="pairA">对A带K</button>
+              <button class="btn btn-xs btn-danger-outline" data-preset="clear">清空</button>
+            </div>
+
+            <div id="card-picker-grid" class="card-picker-grid"></div>
+          </div>
+
+          <!-- Right: Controls & Output -->
+          <div class="sim-right">
+            <div class="sim-controls-box">
+              <div class="control-item">
+                <label for="sim-opp-range">对手人数：<strong id="sim-opp-val">3</strong> 家</label>
+                <input type="range" id="sim-opp-range" min="1" max="8" value="3" />
+              </div>
+
+              <div class="control-item">
+                <label for="sim-iter-select">模拟次数</label>
+                <select id="sim-iter-select">
+                  <option value="5000">5,000 次（极速）</option>
+                  <option value="20000" selected>20,000 次（推荐）</option>
+                  <option value="50000">50,000 次（高精度）</option>
+                  <option value="100000">100,000 次（超高精度）</option>
+                </select>
+              </div>
+
+              <button id="btn-run-sim" class="btn btn-primary">▶ 重新模拟</button>
+            </div>
+
+            <div id="sim-results-panel" class="sim-results-panel"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Part B: Combinatorial Probability vs Simulation -->
+      <section class="panel-card sim-card">
+        <div class="panel-header">
+          <div>
+            <h2>📈 经典牌型理论概率 vs 随机发牌模拟</h2>
+            <p id="dist-summary" class="panel-sub"></p>
+          </div>
+          <div class="dist-actions">
+            <select id="dist-iter-select">
+              <option value="10000">模拟 10,000 手</option>
+              <option value="50000" selected>模拟 50,000 手</option>
+              <option value="200000">模拟 200,000 手</option>
+            </select>
+            <button id="btn-run-dist" class="btn btn-gold">🎲 运行发牌模拟</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="prob-table">
+            <thead>
+              <tr>
+                <th>牌型</th>
+                <th>精确组合数</th>
+                <th>理论概率</th>
+                <th>模拟出现次数</th>
+                <th>模拟频率</th>
+                <th>误差</th>
+              </tr>
+            </thead>
+            <tbody id="dist-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Ledger Modal (Multiplayer Settlement) -->
+  <div id="ledger-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📊 本场筹码账单与净盈亏</h3>
+        <button id="btn-close-ledger" class="btn btn-xs btn-ghost">✕</button>
+      </div>
+      <div class="modal-content">
+        <div class="table-scroll">
+          <table class="prob-table">
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>玩家</th>
+                <th>总买入</th>
+                <th>当前筹码</th>
+                <th>净盈亏</th>
+                <th>胜局</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-table-body"></tbody>
+          </table>
+        </div>
+        <div class="ledger-footer">
+          <button id="btn-copy-ledger" class="btn btn-gold full-width">📋 一键复制文本账单发微信群</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>📖 扎金花 · 经典规则说明</h3>
+        <button id="btn-close-rules" class="btn btn-xs btn-ghost">✕</button>
+      </div>
+      <div class="modal-content">
+        <h4>1. 牌型大小（从大到小）</h4>
+        <ol>
+          <li><strong>豹子（三条）</strong>：三张同点数，AAA 最大，222 最小。</li>
+          <li><strong>顺金（同花顺）</strong>：同花色连续三张。经典顺序：<strong>AKQ &gt; A23 &gt; KQJ &gt; … &gt; 432</strong>。</li>
+          <li><strong>金花（同花）</strong>：同花色非顺子，依次比最大单牌点数。</li>
+          <li><strong>顺子</strong>：非同花连续三张，顺序同顺金（A23 为第二大顺子）。</li>
+          <li><strong>对子</strong>：两张相同 + 一张单牌，先比对子点数再比单牌。</li>
+          <li><strong>散牌（单张）</strong>：以上都不是，从大到小依次比点数。</li>
+        </ol>
+
+        <h4>2. 特殊规则：235 吃豹子</h4>
+        <p>不同花色的 <strong>2、3、5</strong>（散牌）在遇到任意<strong>豹子</strong>时反杀获胜！但遇到除豹子以外的任何牌型（包括其他散牌）都会输。若多人同时开牌且场上同时存在豹子与 235，则 235 胜出。</p>
+
+        <h4>3. 下注与比牌规则</h4>
+        <ul>
+          <li><strong>底注</strong>：开局每人投入 10 筹码，单注档位为 10 / 20 / 50 / 100。</li>
+          <li><strong>闷牌 vs 看牌</strong>：未看牌（闷牌）只需按 <strong>1 倍单注</strong> 跟注或加注；看牌后需按 <strong>2 倍单注</strong> 跟注或加注。看牌不消耗行动回合。</li>
+          <li><strong>比牌</strong>：从第 2 轮起可向任意在局对手发起比牌，费用为当前单注的 2 倍。若双方牌型与点数完全相同，<strong>主动发起比牌方判负</strong>。</li>
+          <li><strong>封顶与全下</strong>：最多进行 10 轮，若满 10 轮或有人筹码全下，则自动亮牌比大小决出胜负。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/rules.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/room.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

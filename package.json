@@ -1,0 +1,14 @@
+{
+  "name": "zhajinhua-chip-room",
+  "version": "1.0.0",
+  "description": "扎金花多人实牌电子筹码房 + 单机对战与蒙特卡洛胜率模拟器",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["zhajinhua", "poker", "chips", "multiplayer", "sse"],
+  "license": "MIT"
+}
