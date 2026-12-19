@@ -824,7 +824,7 @@
 
     document.getElementById('btn-copy-ledger').onclick = () => {
       const lines = [
-        `♠️ 扎金花实牌房账单（房间 ${r.code} · 共 ${r.handNumber} 局）`,
+        `♠️ Enoch 扎金花实牌房账单（房间 ${r.code} · 共 ${r.handNumber} 局）`,
         '------------------------',
         ...sorted.map((p, i) => {
           const pf = (p.netProfit >= 0 ? '+' : '') + p.netProfit.toLocaleString();
@@ -941,7 +941,7 @@
     // Room header buttons
     document.getElementById('btn-copy-invite').onclick = () => {
       if (!roomUI.code) return;
-      const text = `来打扎金花啦！我们自带扑克牌，手机同步记筹码 🃏\n房间号：${roomUI.code}\n点击直接加入：${getInviteUrl()}`;
+      const text = `来打 Enoch 扎金花啦！我们自带扑克牌，手机同步记筹码 🃏\n房间号：${roomUI.code}\n点击直接加入：${getInviteUrl()}`;
       copyText(text, '邀请文案与链接已复制，发给微信好友即可加入！');
     };
 
