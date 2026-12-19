@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: zhajinhua-chip-room
+    name: enoch-zhajinhua
     runtime: node
     plan: free
     buildCommand: node -v
