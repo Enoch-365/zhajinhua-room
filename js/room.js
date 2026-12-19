@@ -317,11 +317,15 @@
     }
 
     // Center Pot & Turn HUD
-    document.getElementById('rm-pot-val').textContent = r.pot;
+    document.getElementById('rm-pot-val').textContent = r.pot.toLocaleString();
     document.getElementById('rm-round-chip').textContent =
-      r.phase === 'lobby' ? '等待房主开局' : `第 ${Math.min(r.roundNumber, r.config.maxRounds)} / ${r.config.maxRounds} 轮`;
+      r.phase === 'lobby'
+        ? (r.config.maxRounds === 0 ? '等待开局（无封顶）' : `等待开局（${r.config.maxRounds} 轮封顶）`)
+        : (r.config.maxRounds === 0
+            ? `第 ${r.roundNumber} 轮（无封顶）`
+            : `第 ${Math.min(r.roundNumber, r.config.maxRounds)} / ${r.config.maxRounds} 轮`);
     document.getElementById('rm-stake-chip').textContent =
-      `单注 ${r.currentStake}（看牌 ${r.currentStake * 2}）`;
+      `单注 ${r.currentStake.toLocaleString()}（看牌 ${(r.currentStake * 2).toLocaleString()}）`;
 
     const turnBanner = document.getElementById('rm-turn-banner');
     if (r.phase === 'lobby') {
@@ -373,12 +377,12 @@
         </label>
         <label>新玩家初始筹码
           <select id="cfg-chips" ${locked ? 'disabled' : ''}>
-            ${[500, 1000, 2000, 5000].map(v => `<option value="${v}" ${r.config.startingChips === v ? 'selected' : ''}>${v}</option>`).join('')}
+            ${[500, 1000, 2000, 5000, 10000].map(v => `<option value="${v}" ${r.config.startingChips === v ? 'selected' : ''}>${v.toLocaleString()}</option>`).join('')}
           </select>
         </label>
         <label>封顶轮数
           <select id="cfg-rounds" ${locked ? 'disabled' : ''}>
-            ${[6, 8, 10, 15, 20].map(v => `<option value="${v}" ${r.config.maxRounds === v ? 'selected' : ''}>${v} 轮</option>`).join('')}
+            ${[0, 6, 8, 10, 15, 20].map(v => `<option value="${v}" ${r.config.maxRounds === v ? 'selected' : ''}>${v === 0 ? '无封顶（不限轮数）' : `${v} 轮`}</option>`).join('')}
           </select>
         </label>
         <label class="cfg-check">
@@ -430,14 +434,14 @@
       }
 
       const profitClass = p.netProfit > 0 ? 'pos' : p.netProfit < 0 ? 'neg' : '';
-      const profitText = (p.netProfit >= 0 ? '+' : '') + p.netProfit;
+      const profitText = (p.netProfit >= 0 ? '+' : '') + p.netProfit.toLocaleString();
 
-      const hostMiniBar = isHost && canManageSeats ? `
+      const hostMiniBar = isHost ? `
         <div class="seat-host-tools">
-          ${idx > 0 ? `<button class="mini-tool" data-move="${p.id}" data-dir="up" title="前移座位">←</button>` : ''}
-          ${idx < r.players.length - 1 ? `<button class="mini-tool" data-move="${p.id}" data-dir="down" title="后移座位">→</button>` : ''}
+          ${canManageSeats && idx > 0 ? `<button class="mini-tool" data-move="${p.id}" data-dir="up" title="前移座位">←</button>` : ''}
+          ${canManageSeats && idx < r.players.length - 1 ? `<button class="mini-tool" data-move="${p.id}" data-dir="down" title="后移座位">→</button>` : ''}
           <button class="mini-tool gold" data-rebuy="${p.id}" title="给该玩家补码">+补码</button>
-          ${p.id !== r.hostId ? `<button class="mini-tool danger" data-kick="${p.id}" title="移出房间">✕</button>` : ''}
+          ${canManageSeats && p.id !== r.hostId ? `<button class="mini-tool danger" data-kick="${p.id}" title="移出房间">✕</button>` : ''}
         </div>
       ` : '';
 
@@ -464,9 +468,9 @@
           </div>
 
           <div class="rm-seat-chips">
-            <div class="rm-chip-main">🪙 <strong>${p.chips}</strong></div>
+            <div class="rm-chip-main">🪙 <strong>${p.chips.toLocaleString()}</strong></div>
             <div class="rm-chip-sub">
-              ${p.totalBet > 0 ? `<span>本局 ${p.totalBet}</span>` : ''}
+              ${p.totalBet > 0 ? `<span>本局 ${p.totalBet.toLocaleString()}</span>` : ''}
               <span class="profit-chip ${profitClass}">盈亏 ${profitText}</span>
             </div>
           </div>
@@ -504,13 +508,7 @@
     grid.querySelectorAll('[data-rebuy]').forEach(btn => {
       btn.onclick = (e) => {
         e.stopPropagation();
-        const tid = btn.getAttribute('data-rebuy');
-        const target = r.players.find(x => x.id === tid);
-        const raw = window.prompt(`给「${target ? target.name : ''}」补充多少筹码？`, String(r.config.startingChips));
-        if (raw === null) return;
-        const amt = Number(raw);
-        if (!Number.isFinite(amt) || amt <= 0) return showToast('请输入有效筹码数量', true);
-        sendAction('rebuy', { targetId: tid, amount: amt });
+        openRebuyModal(btn.getAttribute('data-rebuy'));
       };
     });
 
@@ -552,7 +550,7 @@
                </button>`
             : `<span class="waiting-note">等待房主点击开始第 1 局…（已就座 ${r.players.length} 人）</span>`
           }
-          <button class="btn btn-ghost" id="rm-btn-self-rebuy">🪙 自助补码 (+${r.config.startingChips})</button>
+          <button class="btn btn-ghost" id="rm-btn-self-rebuy">🪙 补码（最高100万）</button>
           ${isHost && r.canUndo ? `<button class="btn btn-ghost" id="rm-btn-undo">↩️ 撤销上一步</button>` : ''}
         </div>
         ${eligibleCount < 2 ? `<p class="deck-sub-tip">至少需要 2 位筹码 ≥ ${r.config.ante} 的玩家才能开局，可通过「补码」补充筹码。</p>` : ''}
@@ -560,7 +558,7 @@
       const startBtn = document.getElementById('rm-btn-start');
       if (startBtn) startBtn.onclick = () => sendAction('start_hand');
       document.getElementById('rm-btn-self-rebuy').onclick = () => {
-        sendAction('rebuy', { targetId: me.id, amount: r.config.startingChips });
+        openRebuyModal(me.id);
       };
       const undoBtn = document.getElementById('rm-btn-undo');
       if (undoBtn) undoBtn.onclick = () => sendAction('undo');
@@ -783,6 +781,27 @@
     if (undoBtn) undoBtn.onclick = () => sendAction('undo');
   }
 
+  function openRebuyModal(defaultTargetId) {
+    if (!roomUI.room) return;
+    const r = roomUI.room;
+    const isHost = r.hostId === roomUI.playerId;
+    const select = document.getElementById('rebuy-target-select');
+    const wrap = document.getElementById('rebuy-target-wrap');
+    const input = document.getElementById('rebuy-amount-input');
+
+    const options = isHost
+      ? r.players
+      : r.players.filter(p => p.id === roomUI.playerId);
+
+    select.innerHTML = options.map(p =>
+      `<option value="${p.id}" ${(defaultTargetId || roomUI.playerId) === p.id ? 'selected' : ''}>${escapeHtml(p.name)}（当前 ${p.chips.toLocaleString()}）</option>`
+    ).join('');
+    wrap.classList.toggle('hidden', !isHost && options.length <= 1);
+    input.value = String(Math.min(1000000, Math.max(10, r.config.startingChips)));
+
+    document.getElementById('rebuy-modal').classList.remove('hidden');
+  }
+
   function openLedgerModal() {
     if (!roomUI.room) return;
     const r = roomUI.room;
@@ -790,13 +809,13 @@
     const body = document.getElementById('ledger-table-body');
     body.innerHTML = sorted.map((p, idx) => {
       const cls = p.netProfit > 0 ? 'pos' : p.netProfit < 0 ? 'neg' : '';
-      const pf = (p.netProfit >= 0 ? '+' : '') + p.netProfit;
+      const pf = (p.netProfit >= 0 ? '+' : '') + p.netProfit.toLocaleString();
       return `
         <tr>
           <td>#${idx + 1}</td>
           <td><strong>${escapeHtml(p.name)}</strong></td>
-          <td>${p.totalBuyIn}</td>
-          <td><strong>${p.chips}</strong></td>
+          <td>${p.totalBuyIn.toLocaleString()}</td>
+          <td><strong>${p.chips.toLocaleString()}</strong></td>
           <td class="stat-val ${cls}"><strong>${pf}</strong></td>
           <td>${p.handsWon} 胜</td>
         </tr>
@@ -808,8 +827,8 @@
         `♠️ 扎金花实牌房账单（房间 ${r.code} · 共 ${r.handNumber} 局）`,
         '------------------------',
         ...sorted.map((p, i) => {
-          const pf = (p.netProfit >= 0 ? '+' : '') + p.netProfit;
-          return `${i + 1}. ${p.name}：净盈亏 ${pf}（当前 ${p.chips} / 总买入 ${p.totalBuyIn}）`;
+          const pf = (p.netProfit >= 0 ? '+' : '') + p.netProfit.toLocaleString();
+          return `${i + 1}. ${p.name}：净盈亏 ${pf}（当前 ${p.chips.toLocaleString()} / 总买入 ${p.totalBuyIn.toLocaleString()}）`;
         })
       ];
       copyText(lines.join('\n'), '账单已复制，可直接发到微信群！');
@@ -931,6 +950,8 @@
       copyText(getInviteUrl(), '邀请链接已复制！');
     };
 
+    document.getElementById('btn-rm-rebuy-open').onclick = () => openRebuyModal(roomUI.playerId);
+
     document.getElementById('btn-rm-settings').onclick = () => {
       roomUI.showSettings = !roomUI.showSettings;
       renderActiveRoom();
@@ -942,6 +963,27 @@
       if (window.confirm('确定离开当前房间吗？（记住房间号随时可以再回来）')) {
         leaveRoom();
       }
+    };
+
+    // Rebuy modal events
+    const rebuyModal = document.getElementById('rebuy-modal');
+    document.getElementById('btn-close-rebuy').onclick = () => rebuyModal.classList.add('hidden');
+    rebuyModal.onclick = (e) => { if (e.target === rebuyModal) rebuyModal.classList.add('hidden'); };
+    document.querySelectorAll('[data-rebuy-amt]').forEach(btn => {
+      btn.onclick = () => {
+        document.getElementById('rebuy-amount-input').value = btn.getAttribute('data-rebuy-amt');
+      };
+    });
+    document.getElementById('rebuy-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const targetId = document.getElementById('rebuy-target-select').value || roomUI.playerId;
+      const amt = Math.floor(Number(document.getElementById('rebuy-amount-input').value));
+      if (!Number.isFinite(amt) || amt < 10 || amt > 1000000) {
+        return showToast('单次补码金额需在 10 ~ 1,000,000 之间', true);
+      }
+      await sendAction('rebuy', { targetId, amount: amt });
+      rebuyModal.classList.add('hidden');
+      showToast(`已成功补码 +${amt.toLocaleString()}！`);
     };
 
     // Ledger modal close
