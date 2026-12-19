@@ -54,9 +54,9 @@ function buildStakeTiers(ante) {
 function createRoomState(hostName, config) {
   const code = randomRoomCode();
   const maxPlayers = clampInt(config.maxPlayers, 2, 6, 6);
-  const startingChips = clampInt(config.startingChips, 100, 100000, 1000);
-  const ante = clampInt(config.ante, 1, 1000, 10);
-  const maxRounds = clampInt(config.maxRounds, 3, 50, 10);
+  const startingChips = clampInt(config.startingChips, 100, 1000000, 1000);
+  const ante = clampInt(config.ante, 1, 10000, 10);
+  const maxRounds = parseMaxRounds(config.maxRounds, 10);
   const allowFirstRoundCompare = Boolean(config.allowFirstRoundCompare);
 
   const hostId = randomId();
@@ -114,6 +114,13 @@ function clampInt(val, min, max, fallback) {
   const n = Math.floor(Number(val));
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
+}
+
+function parseMaxRounds(val, fallback) {
+  const n = Math.floor(Number(val));
+  if (!Number.isFinite(n)) return fallback;
+  if (n === 0) return 0; // 0 means unlimited rounds (无封顶)
+  return Math.max(3, Math.min(50, n));
 }
 
 function sanitizeName(name) {
@@ -311,7 +318,7 @@ function advanceTurnOrFinish(room) {
   if (room.turnsInRound >= active.length) {
     room.roundNumber++;
     room.turnsInRound = 0;
-    if (room.roundNumber > room.config.maxRounds) {
+    if (room.config.maxRounds > 0 && room.roundNumber > room.config.maxRounds) {
       room.phase = 'settle_pending';
       addRoomLog(room, `已达封顶 ${room.config.maxRounds} 轮！请线下全体亮牌，由房主或玩家点选本局赢家结算底池。`, 'compare');
       broadcastRoom(room);
@@ -378,22 +385,23 @@ function handleRoomAction(room, body) {
     }
     const cfg = body.config || {};
     if (cfg.ante !== undefined) {
-      room.config.ante = clampInt(cfg.ante, 1, 1000, room.config.ante);
+      room.config.ante = clampInt(cfg.ante, 1, 10000, room.config.ante);
       room.config.stakeTiers = buildStakeTiers(room.config.ante);
     }
     if (cfg.startingChips !== undefined) {
-      room.config.startingChips = clampInt(cfg.startingChips, 100, 100000, room.config.startingChips);
+      room.config.startingChips = clampInt(cfg.startingChips, 100, 1000000, room.config.startingChips);
     }
     if (cfg.maxPlayers !== undefined) {
       room.config.maxPlayers = clampInt(cfg.maxPlayers, Math.max(2, room.players.length), 6, room.config.maxPlayers);
     }
     if (cfg.maxRounds !== undefined) {
-      room.config.maxRounds = clampInt(cfg.maxRounds, 3, 50, room.config.maxRounds);
+      room.config.maxRounds = parseMaxRounds(cfg.maxRounds, room.config.maxRounds);
     }
     if (cfg.allowFirstRoundCompare !== undefined) {
       room.config.allowFirstRoundCompare = Boolean(cfg.allowFirstRoundCompare);
     }
-    addRoomLog(room, `房主更新了房间规则：底注 ${room.config.ante}，封顶 ${room.config.maxRounds} 轮`, 'system');
+    const roundLabel = room.config.maxRounds === 0 ? '无封顶' : `封顶 ${room.config.maxRounds} 轮`;
+    addRoomLog(room, `房主更新了房间规则：底注 ${room.config.ante}，初始筹码 ${room.config.startingChips.toLocaleString()}，${roundLabel}`, 'system');
     broadcastRoom(room);
     return;
   }
@@ -414,11 +422,11 @@ function handleRoomAction(room, body) {
     if (targetId !== playerId && !isHost) {
       throw new HttpError(403, '仅房主可为其他玩家补码。');
     }
-    const amount = clampInt(body.amount, 10, 50000, room.config.startingChips);
+    const amount = clampInt(body.amount, 10, 1000000, room.config.startingChips);
     pushUndoSnapshot(room);
     target.chips += amount;
     target.totalBuyIn += amount;
-    addRoomLog(room, `🪙 ${target.name} 补充筹码 +${amount}（当前 ${target.chips}，累计买入 ${target.totalBuyIn}）`, 'system');
+    addRoomLog(room, `🪙 ${target.name} 补充筹码 +${amount.toLocaleString()}（当前 ${target.chips.toLocaleString()}，累计买入 ${target.totalBuyIn.toLocaleString()}）`, 'system');
     broadcastRoom(room);
     return;
   }

@@ -73,6 +73,7 @@
                     <option value="1000" selected>1,000 筹码</option>
                     <option value="2000">2,000 筹码</option>
                     <option value="5000">5,000 筹码</option>
+                    <option value="10000">10,000 筹码（1万）</option>
                   </select>
                 </div>
               </div>
@@ -85,11 +86,13 @@
                     <option value="10" selected>底注 10（档位 10/20/50/100）</option>
                     <option value="20">底注 20（档位 20/40/100/200）</option>
                     <option value="50">底注 50（档位 50/100/250/500）</option>
+                    <option value="100">底注 100（档位 100/200/500/1000）</option>
                   </select>
                 </div>
                 <div class="form-field">
                   <label for="rm-create-rounds">封顶轮数</label>
                   <select id="rm-create-rounds">
+                    <option value="0">无封顶（不限轮数）</option>
                     <option value="8">8 轮封顶</option>
                     <option value="10" selected>10 轮封顶</option>
                     <option value="15">15 轮封顶</option>
@@ -155,6 +158,7 @@
           <div class="rm-top-actions">
             <button class="btn btn-sm btn-gold" id="btn-copy-invite">📋 复制微信邀请</button>
             <button class="btn btn-sm btn-ghost" id="btn-copy-link-only">🔗 复制链接</button>
+            <button class="btn btn-sm btn-primary" id="btn-rm-rebuy-open">🪙 补码</button>
             <button class="btn btn-sm btn-ghost hidden" id="btn-rm-settings">⚙️ 规则</button>
             <button class="btn btn-sm btn-info" id="btn-rm-ledger">📊 散场账单</button>
             <button class="btn btn-sm btn-danger-outline" id="btn-rm-leave">🚪 离开</button>
@@ -377,6 +381,42 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- Rebuy Modal (Up to 1,000,000 per top-up, unlimited times) -->
+  <div id="rebuy-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🪙 补充筹码（无限次 · 单次最高 100 万）</h3>
+        <button id="btn-close-rebuy" class="btn btn-xs btn-ghost">✕</button>
+      </div>
+      <form id="rebuy-form" class="modal-content room-form">
+        <div class="form-field" id="rebuy-target-wrap">
+          <label for="rebuy-target-select">补码玩家</label>
+          <select id="rebuy-target-select"></select>
+        </div>
+
+        <div class="form-field">
+          <label>快捷金额</label>
+          <div class="rebuy-preset-grid">
+            <button type="button" class="btn btn-xs btn-ghost" data-rebuy-amt="1000">+1,000</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-rebuy-amt="5000">+5,000</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-rebuy-amt="10000">+1 万</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-rebuy-amt="50000">+5 万</button>
+            <button type="button" class="btn btn-xs btn-ghost" data-rebuy-amt="100000">+10 万</button>
+            <button type="button" class="btn btn-xs btn-gold" data-rebuy-amt="1000000">+100 万</button>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="rebuy-amount-input">自定义补码金额（10 ~ 1,000,000）</label>
+          <input type="number" id="rebuy-amount-input" min="10" max="1000000" step="10" value="1000" required />
+        </div>
+
+        <p class="rebuy-tip">💡 支持开局前后随时无限次补码，每次最多 1,000,000；系统会自动累加总买入并实时核算净盈亏。</p>
+        <button type="submit" class="btn btn-gold btn-lg full-width">✅ 确认补码入账</button>
+      </form>
+    </div>
   </div>
 
   <!-- Ledger Modal (Multiplayer Settlement) -->
